@@ -271,11 +271,11 @@ function loadCatalog(){
     sb.from("products").select("id,name,cat"),
     sb.from("offers").select(OFFER_COLS)
   ]).then(function(r){
-    if(r[0].error||r[1].error||r[2].error)throw new Error("load");
+    var er=r[0].error||r[1].error||r[2].error;if(er)throw new Error(er.message||er.code||"load");
     S.shops=r[0].data.map(function(x){return{id:x.id,name:x.name,wil:x.wil,com:x.com||"",phone:x.phone||"",ver:x.verified,rate:+x.rate}});
     S.prods=r[1].data.map(function(x){return{id:x.id,name:x.name,cat:x.cat}});
     S.offers=r[2].data.map(mapOffer)
-  }).catch(function(){toast("تعذّر تحميل البيانات. تحقق من الاتصال.")})}
+  }).catch(function(e){toast("تعذّر تحميل البيانات"+(e&&e.message?" ("+String(e.message).slice(0,90)+")":""))})}
 function linkMe(){return sb.rpc("my_shop_id").then(function(r){me=r.error?null:(r.data||null)})}
 function loadOrders(){
   if(!sb||!me){S.orders=[];return Promise.resolve()}
@@ -297,7 +297,7 @@ function upImgs(list){
           if(u.error)throw u.error;return sb.storage.from("offer-images").getPublicUrl(path).data.publicUrl})})}))})}
 function loc(x){return(x.com?x.com+"، ":"")+x.wil}
 var API="/api";
-function api(path,body){return fetch(API+path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)}).then(function(r){return r.json().catch(function(){return{}}).then(function(j){if(!r.ok)throw new Error(j.error||"err");return j})})}
+function api(path,body){return fetch(API+path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)}).then(function(r){return r.json().catch(function(){return{}}).then(function(j){if(!r.ok){var e=new Error(j.error||"err");e.detail=j.detail||"";throw e}return j})})}
 function mask(e){return e.replace(/^(.).*(@.*)$/,"$1•••$2")}
 function otpDlg(r,done,lbl){
   if(!API){toast("خدمة البريد غير مربوطة بعد: عيّن رابط الخادم في المتغير API");return}
@@ -335,7 +335,7 @@ function pwDlg(em,code){
     var btn=this;btn.disabled=true;
     api("/reset",{email:em,code:code,password:a}).then(function(){return sb.auth.signInWithPassword({email:em,password:a})}).then(function(r){
       if(r.error)throw r.error;d.close();return afterLogin().then(function(){toast("تم حفظ كلمة السر الجديدة")})
-    }).catch(function(e){btn.disabled=false;toast(e&&e.message==="code"?"انتهت صلاحية الرمز، أعد المحاولة":"تعذّر تغيير كلمة السر")})}
+    }).catch(function(e){btn.disabled=false;toast(e&&e.message==="code"?"انتهت صلاحية الرمز، أعد المحاولة":"تعذّر تغيير كلمة السر"+(e&&(e.detail||e.message)?" ("+(e.detail||e.message)+")":""))})}
 }
 function renderM(a){
   if(!me){
@@ -370,7 +370,7 @@ function renderM(a){
         api("/register",{email:em,code:code,password:a,name:n,wil:w,com:c,phone:p}).then(function(){return sb.auth.signInWithPassword({email:em,password:a})}).then(function(r){
           if(r.error)throw r.error;return afterLogin()
         }).then(function(){toast("تم تأكيد بريدك وإنشاء الحساب")}).catch(function(e){
-          toast(e&&e.message==="exists"?"هذا البريد مسجَّل من قبل":(e&&e.message==="code"?"انتهت صلاحية الرمز، أعد المحاولة":"تعذّر إنشاء الحساب"))})},"تحقق وأنشئ الحساب")};
+          toast(e&&e.message==="exists"?"هذا البريد مسجَّل من قبل":(e&&e.message==="code"?"انتهت صلاحية الرمز، أعد المحاولة":"تعذّر إنشاء الحساب"+(e&&(e.detail||e.message)?" ("+(e.detail||e.message)+")":"")))})},"تحقق وأنشئ الحساب")};
     return;
   }
   var s=shop(me),mine=S.offers.filter(function(o){return o.s===me}),ords=S.orders.filter(function(o){return o.s===me});
