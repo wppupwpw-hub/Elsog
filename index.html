@@ -262,6 +262,7 @@ function orderDlg(k){
       d.close();toast("تم إرسال الطلب إلى "+s.name)})};
 }
 
+var loadErr="";
 var OFFER_COLS="id,product_id,shop_id,price,qty,description,images,updated_at";
 function mapOffer(x){var im=x.images||[];return{id:x.id,s:x.shop_id,p:x.product_id,price:x.price,qty:x.qty,desc:x.description||"",imgs:im,img:im[0],t:Date.parse(x.updated_at)}}
 function loadCatalog(){
@@ -271,11 +272,13 @@ function loadCatalog(){
     sb.from("products").select("id,name,cat"),
     sb.from("offers").select(OFFER_COLS)
   ]).then(function(r){
-    var er=r[0].error||r[1].error||r[2].error;if(er)throw new Error(er.message||er.code||"load");
+    var er=r[0].error&&["shops",r[0].error]||r[1].error&&["products",r[1].error]||r[2].error&&["offers",r[2].error];
+    if(er)throw new Error(er[0]+": "+(er[1].message||er[1].code||"load"));
+    loadErr="";
     S.shops=r[0].data.map(function(x){return{id:x.id,name:x.name,wil:x.wil,com:x.com||"",phone:x.phone||"",ver:x.verified,rate:+x.rate}});
     S.prods=r[1].data.map(function(x){return{id:x.id,name:x.name,cat:x.cat}});
     S.offers=r[2].data.map(mapOffer)
-  }).catch(function(e){toast("تعذّر تحميل البيانات"+(e&&e.message?" ("+String(e.message).slice(0,90)+")":""))})}
+  }).catch(function(e){loadErr=(e&&e.message)||"load";toast("تعذّر تحميل البيانات ("+String(loadErr).slice(0,90)+")")})}
 function linkMe(){return sb.rpc("my_shop_id").then(function(r){me=r.error?null:(r.data||null)})}
 function loadOrders(){
   if(!sb||!me){S.orders=[];return Promise.resolve()}
@@ -375,6 +378,12 @@ function renderM(a){
     return;
   }
   var s=shop(me),mine=S.offers.filter(function(o){return o.s===me}),ords=S.orders.filter(function(o){return o.s===me});
+  if(!s){
+    a.innerHTML='<div class="card"><h2>تعذّر تحميل ملفك الشخصي</h2><p class="mut" style="word-break:break-word;-webkit-user-select:text;user-select:text">'+esc(loadErr||("لم يظهر محلك في قاعدة البيانات. المعرّف: "+me+"، عدد المحلات المحمّلة: "+S.shops.length))+'</p><button class="btn" id="rt">إعادة المحاولة</button> <button class="btn alt" id="lo">خروج</button></div>';
+    $("rt").onclick=function(){loadCatalog().then(loadOrders).then(render)};
+    $("lo").onclick=function(){sb.auth.signOut().then(function(){me=null;S.orders=[];render()})};
+    return;
+  }
   var inS=mine.filter(function(o){return o.qty>0}).length;
   var h='<div class="card pf"><span class="av" aria-hidden="true">'+esc(s.name.trim().charAt(0))+'</span><div class="inf2"><h2>'+esc(s.name)+'</h2><div class="mut">'+esc(loc(s))+(s.rate>0?" · ★ "+s.rate:"")+'</div><div class="mut">'+(s.phone?'<bdi>'+esc(s.phone)+'</bdi> · ':'')+(s.ver?'<span class="vf">✔ موثّق</span>':'غير موثّق')+'</div></div><button class="btn alt" id="lo">خروج</button></div><div class="stats"><div><b>'+mine.length+'</b>منتجاتي</div><div><b>'+inS+'</b>متوفرة</div><div><b>'+ords.length+'</b>طلبات</div></div>';
   h+='<div class="card"><h2>أضف منتجاً</h2><div class="grid"><input id="an" list="pl" placeholder="اسم المنتج"><select id="ac" aria-label="فئة المنتج"><option value="">اختر الفئة</option>'+CATS.map(function(c){return'<option value="'+c.id+'">'+c.e+' '+c.n+'</option>'}).join("")+'</select><datalist id="pl">'+S.prods.map(function(p){return'<option value="'+esc(p.name)+'">'}).join("")+'</datalist><input id="ap" type="number" min="1" placeholder="السعر (دج)"><input id="aq" type="number" min="0" placeholder="الكمية"></div><textarea id="ds" rows="3" maxlength="300" placeholder="وصف المنتج (الماركة، المواصفات، الحالة…)" style="width:100%;margin-bottom:10px"></textarea><div class="grid"><input id="im" type="file" accept="image/*" multiple aria-label="صور المنتج"></div><div id="pv" class="strip"></div><p class="mut" id="pc">أرفق من 3 إلى 7 صور ووصفاً لكل منتج جديد.</p><button class="btn" id="ad">حفظ</button></div>';
