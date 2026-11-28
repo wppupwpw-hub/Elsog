@@ -300,7 +300,7 @@ function upImgs(list){
           if(u.error)throw u.error;return sb.storage.from("offer-images").getPublicUrl(path).data.publicUrl})})}))})}
 function loc(x){return(x.com?x.com+"، ":"")+x.wil}
 var API="/api";
-function api(path,body){return fetch(API+path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)}).then(function(r){return r.json().catch(function(){return{}}).then(function(j){if(!r.ok){var e=new Error(j.error||"err");e.detail=j.detail||"";throw e}return j})})}
+function api(path,body){return fetch(API+path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)}).then(function(r){return r.json().catch(function(){return{}}).then(function(j){if(!r.ok){var e=new Error(j.error||"err");e.detail=j.detail||"";e.status=r.status;throw e}return j})})}
 function mask(e){return e.replace(/^(.).*(@.*)$/,"$1•••$2")}
 function otpDlg(r,done,lbl){
   if(!API){toast("خدمة البريد غير مربوطة بعد: عيّن رابط الخادم في المتغير API");return}
@@ -323,8 +323,9 @@ function otpDlg(r,done,lbl){
     var c=$("oc").value.trim();
     if(!/^\d{6}$/.test(c)){toast("أدخل الرمز المكوّن من 6 أرقام");return}
     if(busy)return;busy=true;$("ov").disabled=true;
-    api("/otp/verify",{email:r.e,code:c}).then(function(){d.close();done(c)}).catch(function(){
-      busy=false;$("ov").disabled=false;toast("الرمز غير صحيح أو منتهي")})}
+    api("/otp/verify",{email:r.e,code:c}).then(function(){d.close();done(c)}).catch(function(e){
+      busy=false;$("ov").disabled=false;
+      toast(e&&e.status===400?"الرمز غير صحيح أو منتهي. استعمل رمز أحدث رسالة وصلتك.":(e&&e.status===429?"محاولات كثيرة، حاول بعد قليل":"تعذّر التحقق من الرمز"+(e&&e.status?" (خطأ "+e.status+")":" — تحقق من الاتصال")))})}
 }
 function pwDlg(em,code){
   var d=$("dlg");d.className="";
