@@ -125,6 +125,10 @@ th{color:var(--mut);font-weight:600;font-size:.85rem}
 dialog{border-radius:20px;box-shadow:0 24px 60px -20px #0007}
 .toast{border-radius:14px;box-shadow:0 10px 30px -10px #0006}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+input,textarea{-webkit-user-select:text;user-select:text}
+img{-webkit-user-drag:none;user-drag:none}
 </style>
 </head>
 <body>
@@ -382,6 +386,8 @@ function renderM(a){
   Array.prototype.forEach.call(document.querySelectorAll("[data-d]"),function(b){b.onclick=function(){S.offers.splice(+b.getAttribute("data-d"),1);save();render()}});
 }
 render();
+document.addEventListener("copy",function(e){var t=e.target;if(!(t&&(t.tagName==="INPUT"||t.tagName==="TEXTAREA")))e.preventDefault()});
+document.addEventListener("dragstart",function(e){if(e.target.tagName==="IMG")e.preventDefault()});
 </script>
 </body>
 </html>
