@@ -69,6 +69,15 @@ dialog h2{font-family:var(--disp)}
 .gc{display:flex;flex-direction:column;gap:8px;align-self:start;width:100%;min-width:0}.gc .gb{width:100%}.gc .thumb,.gc .t2{width:100%;height:auto;aspect-ratio:1;object-fit:cover;border-radius:10px;border:1px solid var(--line);display:block}.gc .cnt{inset:0;display:grid;place-items:center;border-radius:10px;font-size:1.3rem;font-weight:700;background:#0007}
 dialog.gd{max-width:560px}.gm{width:100%;max-height:60vh;object-fit:contain;background:var(--gt);border-radius:12px;display:block}.gn{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:8px 0}.gt{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}.gt img{width:56px;height:56px;object-fit:cover;border-radius:8px;border:2px solid transparent;cursor:pointer}.gt img.on{border-color:var(--g)}
 dialog::backdrop{background:#0008}
+.fwb{font:inherit;text-align:start;padding:10px 12px;border:1.5px solid var(--line);border-radius:8px;background:var(--surf);color:var(--ink);cursor:pointer;width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fwb:hover{border-color:var(--g)}
+dialog.wd{max-width:460px}
+.wl{display:grid;grid-template-columns:1fr 1fr;gap:6px;max-height:44vh;overflow:auto;margin:10px 0}
+.wl label{display:flex;align-items:center;gap:8px;padding:7px 10px;border:1.5px solid var(--line);border-radius:10px;cursor:pointer}
+.wl label.on{background:var(--gt);border-color:var(--g);font-weight:600}
+.wl input{width:auto;padding:0;margin:0;accent-color:var(--g)}
+.wl small{margin-inline-start:auto;font-size:.72rem}
+.wa{display:flex;gap:8px;flex-wrap:wrap}
 .gb{position:relative;border:0;padding:0;background:none;cursor:pointer;display:block}
 .cnt{position:absolute;inset-inline-start:4px;bottom:4px;background:#000a;color:#fff;font-size:.7rem;padding:0 6px;border-radius:6px}
 .strip{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}.pi{position:relative}
@@ -148,7 +157,10 @@ img{-webkit-user-drag:none;user-drag:none}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
 var WIL=["أدرار","الشلف","الأغواط","أم البواقي","باتنة","بجاية","بسكرة","بشار","البليدة","البويرة","تمنراست","تبسة","تلمسان","تيارت","تيزي وزو","الجزائر","الجلفة","جيجل","سطيف","سعيدة","سكيكدة","سيدي بلعباس","عنابة","قالمة","قسنطينة","المدية","مستغانم","المسيلة","معسكر","ورقلة","وهران","البيض","إليزي","برج بوعريريج","بومرداس","الطارف","تندوف","تيسمسيلت","الوادي","خنشلة","سوق أهراس","تيبازة","ميلة","عين الدفلى","النعامة","عين تموشنت","غرداية","غليزان","تيميمون","برج باجي مختار","أولاد جلال","بني عباس","عين صالح","عين قزام","تقرت","جانت","المغير","المنيعة"];
-var S,view="C",me=null,pend=[],q="",fw="",sort="price",cat="";
+var S,view="C",me=null,pend=[],q="",sort="price",cat="";
+var fws=[];try{fws=JSON.parse(localStorage.getItem("elsog.wil")||"[]").filter(function(w){return WIL.indexOf(w)>=0})}catch(e){fws=[]}
+function fwLabel(){return!fws.length?"كل الولايات":fws.length===1?fws[0]:fws[0]+" +"+(fws.length-1)}
+function saveW(){try{localStorage.setItem("elsog.wil",JSON.stringify(fws))}catch(e){}}
 var SB_URL="https://dkedudunpmcrnrkhdgyf.supabase.co",SB_KEY="sb_publishable_Zi9AeugUaF2fQ8talJSsTA_b3K9FPsR";
 var sb=(window.supabase&&/^(eyJ|sb_publishable_)/.test(SB_KEY))?window.supabase.createClient(SB_URL,SB_KEY):null;
 var EMAIL_RE=/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
@@ -196,15 +208,30 @@ function render(){
 }
 
 function renderC(a){
-  var opts='<option value="">كل الولايات</option>'+WIL.map(function(w){return'<option'+(w===fw?" selected":"")+'>'+w+'</option>'}).join("");
-  a.innerHTML='<div class="bar"><input id="q" type="search" placeholder="ابحث عن منتج…" aria-label="بحث" value="'+esc(q)+'"><select id="fw" aria-label="الولاية">'+opts+'</select><select id="so" aria-label="الترتيب"><option value="price"'+(sort==="price"?" selected":"")+'>الأرخص أولاً</option><option value="rate"'+(sort==="rate"?" selected":"")+'>الأعلى تقييماً</option></select></div><div class="chips" role="group" aria-label="الفئات"><button type="button" class="chip'+(cat?'':' on')+'" data-c="">الكل</button>'+CATS.map(function(c){return'<button type="button" class="chip'+(c.id===cat?' on':'')+'" data-c="'+c.id+'"><span aria-hidden="true">'+c.e+'</span> '+c.n+'</button>'}).join("")+'</div><div id="res"></div>';
+  a.innerHTML='<div class="bar"><input id="q" type="search" placeholder="ابحث عن منتج…" aria-label="بحث" value="'+esc(q)+'"><button type="button" id="fwb" class="fwb" aria-haspopup="dialog">📍 '+esc(fwLabel())+'</button><select id="so" aria-label="الترتيب"><option value="price"'+(sort==="price"?" selected":"")+'>الأرخص أولاً</option><option value="rate"'+(sort==="rate"?" selected":"")+'>الأعلى تقييماً</option></select></div><div class="chips" role="group" aria-label="الفئات"><button type="button" class="chip'+(cat?'':' on')+'" data-c="">الكل</button>'+CATS.map(function(c){return'<button type="button" class="chip'+(c.id===cat?' on':'')+'" data-c="'+c.id+'"><span aria-hidden="true">'+c.e+'</span> '+c.n+'</button>'}).join("")+'</div><div id="res"></div>';
   Array.prototype.forEach.call(a.querySelectorAll(".chip"),function(b){b.onclick=function(){cat=b.getAttribute("data-c");Array.prototype.forEach.call(a.querySelectorAll(".chip"),function(x){x.className="chip"+(x===b?" on":"")});b.scrollIntoView({inline:"center",block:"nearest"});list()}});
   $("q").oninput=function(){q=this.value;list()};
-  $("fw").onchange=function(){fw=this.value;list()};
+  $("fwb").onclick=wilDlg;
   $("so").onchange=function(){sort=this.value;list()};
   list();
   var on=a.querySelector(".chip.on");if(on&&cat)on.scrollIntoView({inline:"center",block:"nearest"});
 }
+
+function wilDlg(){
+  var d=$("dlg");d.className="wd";var tmp=fws.slice(),cnt={};
+  S.shops.forEach(function(s){cnt[s.wil]=(cnt[s.wil]||0)+1});
+  d.innerHTML='<h2 style="margin-top:0">اختر الولايات</h2><p class="mut" style="margin-top:-6px">اختر ولاية أو أكثر فتظهر لك سلع محلاتها فقط.</p><input id="wq" type="search" placeholder="ابحث عن ولاية…" aria-label="بحث عن ولاية"><div id="wl" class="wl"></div><p class="mut" id="wc"></p><div class="wa"><button type="button" class="btn" id="wg">تطبيق</button> <button type="button" class="btn alt" id="wx">مسح الكل</button> <button type="button" class="btn alt" id="wn">إلغاء</button></div>';
+  function cnote(){$("wc").textContent=tmp.length?"المختار: "+tmp.length+" ولاية":"لم تختر شيئاً: ستظهر كل الولايات"}
+  function draw(){
+    var f=$("wq").value.trim();
+    $("wl").innerHTML=WIL.filter(function(w){return!f||w.indexOf(f)>=0}).map(function(w){var on=tmp.indexOf(w)>=0;return'<label class="'+(on?"on":"")+'"><input type="checkbox" value="'+esc(w)+'"'+(on?" checked":"")+'><span>'+esc(w)+'</span>'+(cnt[w]?'<small class="mut">'+cnt[w]+' محل</small>':'')+'</label>'}).join("")||'<p class="empty">لا توجد ولاية بهذا الاسم</p>';
+    Array.prototype.forEach.call($("wl").querySelectorAll("input"),function(c){c.onchange=function(){var i=tmp.indexOf(c.value);if(c.checked&&i<0)tmp.push(c.value);if(!c.checked&&i>=0)tmp.splice(i,1);c.parentNode.className=c.checked?"on":"";cnote()}});
+    cnote()}
+  $("wq").oninput=draw;
+  $("wx").onclick=function(){tmp=[];draw()};
+  $("wn").onclick=function(){d.close()};
+  $("wg").onclick=function(){fws=WIL.filter(function(w){return tmp.indexOf(w)>=0});saveW();d.close();var b=$("fwb");if(b)b.textContent="📍 "+fwLabel();list()};
+  d.showModal();draw()}
 
 function renderK(a){
   var cnt={},tot=0;
@@ -220,7 +247,7 @@ function list(){
   S.prods.forEach(function(p){
     if(cat&&p.cat!==cat)return;
     if(q&&p.name.indexOf(q.trim())<0&&catOf(p.cat).n.indexOf(q.trim())<0)return;
-    var os=S.offers.filter(function(o){var s=shop(o.s);return o.p===p.id&&s&&(!fw||s.wil===fw)});
+    var os=S.offers.filter(function(o){var s=shop(o.s);return o.p===p.id&&s&&(!fws.length||fws.indexOf(s.wil)>=0)});
     if(!os.length)return;
     os.sort(function(x,y){
       if(sort==="rate")return shop(y.s).rate-shop(x.s).rate;
@@ -240,7 +267,7 @@ function list(){
     });
     h+='</section>';
   });
-  $("res").innerHTML=h||'<p class="empty">'+(cat?'لا توجد نتائج في فئة «'+catOf(cat).n+'». جرّب فئة أخرى أو اختر «الكل».':'لا توجد نتائج. جرّب كلمة أخرى أو اختر «كل الولايات».')+'</p>';
+  $("res").innerHTML=h||'<p class="empty">'+(cat?'لا توجد نتائج في فئة «'+catOf(cat).n+'». جرّب فئة أخرى أو اختر «الكل».':'لا توجد نتائج. جرّب كلمة أخرى أو وسّع اختيار الولايات.')+'</p>';
   Array.prototype.forEach.call(document.querySelectorAll("[data-o]"),function(b){b.onclick=function(){orderDlg(b.getAttribute("data-o"))}});
   Array.prototype.forEach.call(document.querySelectorAll("[data-gl]"),function(b){b.onclick=function(){galDlg(+b.getAttribute("data-gl"),+b.getAttribute("data-k")||0)}});
 }
