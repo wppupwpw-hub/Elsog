@@ -148,6 +148,7 @@ dialog.gd{max-width:560px}dialog.wd{max-width:460px}
 .x{position:absolute;top:10px;inset-inline-end:10px;width:32px;height:32px;border:0;border-radius:50%;background:var(--gt);color:var(--g);font-size:18px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0}.x:hover{background:var(--g);color:var(--gi)}
 .orow{display:flex;gap:8px;flex-wrap:nowrap}.orow .btn{flex:1 1 0;min-width:0;white-space:nowrap;font-size:.85rem;padding:6px 8px;min-height:38px}.x:focus,.x:focus-visible{outline:none}
 .btn.dng{background:#b3261e;border-color:#b3261e;color:#fff;box-shadow:none}.btn.dng:hover:not(:disabled){background:#8f1d17}
+.seg{display:flex;gap:8px;margin-bottom:12px}.seg label{flex:1;cursor:pointer}.seg input{position:absolute;opacity:0;pointer-events:none}.seg span{display:block;text-align:center;padding:10px 8px;border:1.5px solid var(--g);border-radius:var(--rm);color:var(--g);font-weight:600}.seg input:checked+span{background:var(--g);color:var(--gi)}.seg input:focus-visible+span{outline:3px solid var(--g);outline-offset:2px}
 dialog::backdrop{background:#0008;backdrop-filter:blur(2px)}
 .gm{width:100%;max-height:60vh;object-fit:contain;background:var(--gt);border-radius:var(--rm);display:block}
 .gn{display:flex;align-items:center;justify-content:space-between;gap:var(--s2);margin:var(--s2) 0}
@@ -187,7 +188,7 @@ dialog::backdrop{background:#0008;backdrop-filter:blur(2px)}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
 var WIL=["أدرار","الشلف","الأغواط","أم البواقي","باتنة","بجاية","بسكرة","بشار","البليدة","البويرة","تمنراست","تبسة","تلمسان","تيارت","تيزي وزو","الجزائر","الجلفة","جيجل","سطيف","سعيدة","سكيكدة","سيدي بلعباس","عنابة","قالمة","قسنطينة","المدية","مستغانم","المسيلة","معسكر","ورقلة","وهران","البيض","إليزي","برج بوعريريج","بومرداس","الطارف","تندوف","تيسمسيلت","الوادي","خنشلة","سوق أهراس","تيبازة","ميلة","عين الدفلى","النعامة","عين تموشنت","غرداية","غليزان","تيميمون","برج باجي مختار","أولاد جلال","بني عباس","عين صالح","عين قزام","تقرت","جانت","المغير","المنيعة"];
-var S,view="C",me=null,pend=[],q="",sort="price",cat="";
+var S,view="C",me=null,cust=null,pend=[],q="",sort="price",cat="";
 var fws=[];try{fws=JSON.parse(localStorage.getItem("elsog.wil")||"[]").filter(function(w){return WIL.indexOf(w)>=0})}catch(e){fws=[]}
 function fwLabel(){return!fws.length?"كل الولايات":fws.length===1?fws[0]:fws[0]+" +"+(fws.length-1)}
 function saveW(){try{localStorage.setItem("elsog.wil",JSON.stringify(fws))}catch(e){}}
@@ -308,6 +309,7 @@ function orderDlg(k){
   var pr=k.split("-"),p=S.prods.filter(function(x){return x.id==pr[0]})[0],s=shop(+pr[1]);
   var d=$("dlg");d.className="";
   d.innerHTML='<button type="button" class="x" id="no" aria-label="إغلاق">✕</button><h2 style="margin-top:0">طلب: '+esc(p.name)+'</h2><p class="mut">المحل: '+esc(s.name)+'</p><div class="grid" style="grid-template-columns:1fr"><input id="on" placeholder="اسمك" autocomplete="name"><input id="op" placeholder="رقم هاتفك" inputmode="tel" autocomplete="tel"><input id="oq" type="number" min="1" value="1" aria-label="الكمية"></div><button class="btn" id="go">أرسل الطلب</button>';
+  if(cust){$("on").value=cust.name;$("op").value=cust.phone}
   d.showModal();
   $("no").onclick=function(){d.close()};
   $("go").onclick=function(){
@@ -340,7 +342,9 @@ function loadCatalog(){
     S.prods=r[1].data.map(function(x){return{id:x.id,name:x.name,cat:x.cat}});
     S.offers=r[2].data.map(mapOffer)
   }).catch(function(e){console.error("loadCatalog:",e);if(isNet(e)){loadErr=NETMSG;toast(NETMSG);return}loadErr="تعذّر تحميل البيانات. حاول مرة أخرى بعد قليل.";toast(loadErr)})}
-function linkMe(){return sb.rpc("my_shop_id").then(function(r){me=r.error?null:(r.data||null)})}
+function linkMe(){return sb.rpc("my_shop_id").then(function(r){me=r.error?null:(r.data||null);cust=null;if(me)return;
+  return sb.auth.getSession().then(function(g){var x=g.data&&g.data.session&&g.data.session.user,m=x&&x.user_metadata;
+    if(m&&m.role==="customer")cust={name:m.name||"",email:x.email||"",phone:m.phone||""}}).catch(function(){})})}
 function loadOrders(){
   if(!sb||!me){S.orders=[];return Promise.resolve()}
   return sb.from("orders").select("id,product_id,customer_name,customer_phone,qty,created_at").order("created_at",{ascending:false}).then(function(r){
@@ -363,7 +367,7 @@ function renameDlg(s){
 }
 function deleteDlg(){
   var d=$("dlg");d.className="";
-  d.innerHTML='<button type="button" class="x" id="dx" aria-label="إغلاق">✕</button><h2 style="margin-top:0">حذف الحساب نهائياً</h2><p class="mut">سيُحذف محلك وكل منتجاتك وصورك وطلباتك، ولا يمكن استرجاعها. للتأكيد اكتب كلمة <b>حذف</b> أدناه.</p><input id="dc" placeholder="حذف" autocomplete="off" aria-label="تأكيد الحذف" style="width:100%;margin-bottom:10px"><button class="btn dng" id="dy">احذف حسابي</button>';
+  d.innerHTML='<button type="button" class="x" id="dx" aria-label="إغلاق">✕</button><h2 style="margin-top:0">حذف الحساب نهائياً</h2><p class="mut">'+(cust?"سيُحذف حسابك وبياناتك":"سيُحذف محلك وكل منتجاتك وصورك وطلباتك")+'، ولا يمكن استرجاعها. للتأكيد اكتب كلمة <b>حذف</b> أدناه.</p><input id="dc" placeholder="حذف" autocomplete="off" aria-label="تأكيد الحذف" style="width:100%;margin-bottom:10px"><button class="btn dng" id="dy">احذف حسابي</button>';
   d.showModal();
   $("dx").onclick=function(){d.close()};
   $("dy").onclick=function(){
@@ -379,7 +383,7 @@ function deleteDlg(){
     }).then(function(){return sb.rpc("delete_my_account")}).then(function(r){
       if(r.error)throw r.error;
       return sb.auth.signOut().catch(function(){})
-    }).then(function(){me=null;pend=[];S.orders=[];d.close();return loadCatalog()}).then(function(){render();toast("تم حذف حسابك")})
+    }).then(function(){me=null;cust=null;pend=[];S.orders=[];d.close();return loadCatalog()}).then(function(){render();toast("تم حذف حسابك")})
     .catch(function(){b.disabled=false;toast("تعذّر حذف الحساب. حاول مرة أخرى")})
   }
 }
@@ -440,10 +444,31 @@ function pwDlg(em,code){
       if(r.error)throw r.error;d.close();return afterLogin().then(function(){toast("تم حفظ كلمة السر الجديدة")})
     }).catch(function(e){btn.disabled=false;toast(isNet(e)?NETMSG:e&&e.message==="code"?"انتهت صلاحية الرمز، أعد المحاولة":"تعذّر تغيير كلمة السر"+(e&&(e.detail||e.message)?" ("+(e.detail||e.message)+")":""))})}
 }
+function renderCust(a){
+  a.innerHTML='<div class="card pf"><span class="av" aria-hidden="true">'+esc((cust.name||cust.email).trim().charAt(0))+'</span><div class="inf2"><h2>'+esc(cust.name||"زبون")+'</h2><div class="mut">'+esc(cust.email)+'</div><div class="mut">'+(cust.phone?'<bdi>'+esc(cust.phone)+'</bdi> · ':'')+'حساب زبون</div></div><button class="btn alt" id="rn">✎ تعديل الاسم</button><button class="btn alt" id="lo">خروج</button></div><div class="card"><h2>الحساب</h2><p class="mut">حذف الحساب يمسح بياناتك نهائياً، ولا يمكن التراجع عنه.</p><button class="btn dng" id="da">حذف الحساب</button></div>';
+  $("lo").onclick=function(){sb.auth.signOut().then(function(){me=null;cust=null;render()})};
+  $("rn").onclick=function(){renameCust()};
+  $("da").onclick=function(){deleteDlg()}}
+function renameCust(){
+  var d=$("dlg");d.className="";
+  d.innerHTML='<button type="button" class="x" id="rx" aria-label="إغلاق">✕</button><h2 style="margin-top:0">تعديل الاسم</h2><input id="rname" maxlength="80" value="'+esc(cust.name)+'" aria-label="الاسم" style="width:100%;margin-bottom:10px"><button class="btn" id="rs">حفظ</button>';
+  d.showModal();
+  $("rx").onclick=function(){d.close()};
+  $("rs").onclick=function(){
+    var n=$("rname").value.trim().replace(/\s+/g," ");
+    if(n.length<2||n.length>80){toast("الاسم يجب أن يكون بين 2 و80 حرفاً");return}
+    var b=this;b.disabled=true;
+    sb.auth.updateUser({data:{name:n}}).then(function(r){
+      if(r.error){b.disabled=false;toast("تعذّر حفظ الاسم. حاول مرة أخرى");return}
+      cust.name=n;d.close();render();toast("تم تعديل الاسم")
+    }).catch(function(){b.disabled=false;toast("تعذّر الاتصال. حاول مرة أخرى")})
+  }
+}
 function renderM(a){
+  if(!me&&cust){renderCust(a);return}
   if(!me){
-    a.innerHTML='<div class="intro"><span class="av out">'+IU+'</span><div><h2>الملف الشخصي</h2><p class="mut">حساب التاجر: سجّل دخولك لإضافة منتجاتك وتحديث أسعارها واستقبال الطلبات.</p></div></div><div class="card"><h2>دخول التاجر</h2><div class="grid"><input id="lp" type="email" inputmode="email" autocomplete="username" autocapitalize="none" placeholder="البريد الإلكتروني" aria-label="البريد الإلكتروني"><input id="lw" type="password" autocomplete="current-password" placeholder="كلمة السر" aria-label="كلمة السر"></div><button class="btn" id="mi">دخول</button> <button class="btn alt" id="fg">نسيت كلمة السر؟</button></div>'+
-    '<div class="card"><h2>سجّل محلك</h2><div class="grid"><input id="rn" placeholder="اسم المحل"><select id="rw">'+WIL.map(function(w){return"<option>"+w+"</option>"}).join("")+'</select><input id="rc" placeholder="البلدية (اختياري)"><input id="rp" placeholder="رقم الهاتف (اختياري)" inputmode="tel" autocomplete="tel"><input id="re" type="email" inputmode="email" autocomplete="email" autocapitalize="none" placeholder="البريد الإلكتروني"><input id="rs" type="password" autocomplete="new-password" placeholder="كلمة السر (8 أحرف على الأقل)"><input id="rs2" type="password" autocomplete="new-password" placeholder="تأكيد كلمة السر"></div><p class="mut">بعد إدخال بياناتك نرسل رمز تحقق إلى بريدك الإلكتروني للتأكد أنه بريدك. إن أضفت رقم هاتفك فسيظهر للزبائن زر «اتصل» لمراسلتك مباشرة.</p><button class="btn" id="rg">أرسل رمز التحقق</button><p id="rm" role="alert" style="color:var(--r);margin:12px 0 0;font-size:.9rem;word-break:break-word;-webkit-user-select:text;user-select:text"></p></div>';
+    a.innerHTML='<div class="intro"><span class="av out">'+IU+'</span><div><h2>الملف الشخصي</h2><p class="mut">سجّل دخولك أو أنشئ حساباً: التاجر يضيف منتجاته ويستقبل الطلبات، والزبون يحفظ بياناته لطلب أسرع.</p></div></div><div class="card"><h2>تسجيل الدخول</h2><div class="grid"><input id="lp" type="email" inputmode="email" autocomplete="username" autocapitalize="none" placeholder="البريد الإلكتروني" aria-label="البريد الإلكتروني"><input id="lw" type="password" autocomplete="current-password" placeholder="كلمة السر" aria-label="كلمة السر"></div><button class="btn" id="mi">دخول</button> <button class="btn alt" id="fg">نسيت كلمة السر؟</button></div>'+
+    '<div class="card"><h2>إنشاء حساب</h2><div class="seg" role="radiogroup" aria-label="نوع الحساب"><label><input type="radio" name="rt" value="merchant" checked><span>🏪 تاجر</span></label><label><input type="radio" name="rt" value="customer"><span>🛒 زبون</span></label></div><div class="grid"><input id="rn" placeholder="اسم المحل"><select id="rw">'+WIL.map(function(w){return"<option>"+w+"</option>"}).join("")+'</select><input id="rc" placeholder="البلدية (اختياري)"><input id="rp" placeholder="رقم الهاتف (اختياري)" inputmode="tel" autocomplete="tel"><input id="re" type="email" inputmode="email" autocomplete="email" autocapitalize="none" placeholder="البريد الإلكتروني"><input id="rs" type="password" autocomplete="new-password" placeholder="كلمة السر (8 أحرف على الأقل)"><input id="rs2" type="password" autocomplete="new-password" placeholder="تأكيد كلمة السر"></div><p class="mut" id="rhint">بعد إدخال بياناتك نرسل رمز تحقق إلى بريدك الإلكتروني للتأكد أنه بريدك. إن أضفت رقم هاتفك فسيظهر للزبائن زر «اتصل» لمراسلتك مباشرة.</p><button class="btn" id="rg">أرسل رمز التحقق</button><p id="rm" role="alert" style="color:var(--r);margin:12px 0 0;font-size:.9rem;word-break:break-word;-webkit-user-select:text;user-select:text"></p></div>';
     var fails=0,lockT=0;
     $("mi").onclick=function(){
       if(!sb){toast("قاعدة البيانات غير مربوطة بعد");return}
@@ -453,24 +478,29 @@ function renderM(a){
       b.disabled=true;
       sb.auth.signInWithPassword({email:em,password:pw}).then(function(r){
         if(r.error){b.disabled=false;if(isNet(r.error)){toast(NETMSG);return}fails++;if(fails>=5){lockT=Date.now()+6e4;fails=0}toast("البريد أو كلمة السر غير صحيحة");return}
-        fails=0;return afterLogin().then(function(){if(!me)toast("تم الدخول لكن حسابك غير مرتبط بمحل. تواصل مع الدعم لإصلاحه.")})
+        fails=0;return afterLogin().then(function(){if(!me&&!cust)toast("تم الدخول لكن حسابك غير مرتبط بمحل. تواصل مع الدعم لإصلاحه.")})
       }).catch(function(){b.disabled=false;toast(NETMSG)})};
     $("fg").onclick=function(){
       var em=$("lp").value.trim().toLowerCase();
       if(!sb){toast("قاعدة البيانات غير مربوطة بعد");return}
       if(!EMAIL_RE.test(em)){toast("أدخل بريدك الإلكتروني في الحقل أولاً");$("lp").focus();return}
       otpDlg({e:em},function(code){pwDlg(em,code)},"تحقق")};
+    function rtype(){return document.querySelector('input[name="rt"]:checked').value}
+    function rsync(){var c=rtype()==="customer";$("rw").style.display=$("rc").style.display=c?"none":"";$("rn").placeholder=c?"اسمك":"اسم المحل";$("rp").placeholder="رقم الهاتف (اختياري)";
+      $("rhint").textContent=c?"بعد إدخال بياناتك نرسل رمز تحقق إلى بريدك الإلكتروني للتأكد أنه بريدك. يُملأ اسمك ورقمك تلقائياً عند إرسال الطلبات.":"بعد إدخال بياناتك نرسل رمز تحقق إلى بريدك الإلكتروني للتأكد أنه بريدك. إن أضفت رقم هاتفك فسيظهر للزبائن زر «اتصل» لمراسلتك مباشرة."}
+    Array.prototype.forEach.call(document.querySelectorAll('input[name="rt"]'),function(r){r.onchange=rsync});rsync();
     $("rg").onclick=function(){
-      var n=$("rn").value.trim(),c=$("rc").value.trim(),p=$("rp").value.trim(),em=$("re").value.trim().toLowerCase(),a=$("rs").value,b=$("rs2").value;
+      var rt=rtype(),isC=rt==="customer",n=$("rn").value.trim(),c=isC?"":$("rc").value.trim(),p=$("rp").value.trim(),em=$("re").value.trim().toLowerCase(),a=$("rs").value,b=$("rs2").value;
       if(!sb){toast("قاعدة البيانات غير مربوطة بعد");return}
-      if(!n){toast("أدخل اسم المحل");return}
+      if(!n){toast(isC?"أدخل اسمك":"أدخل اسم المحل");return}
+      if(n.length<2){toast("الاسم قصير جداً");return}
       if(p&&!/^0[5-7]\d{8}$/.test(p)){toast("رقم الهاتف غير صحيح، مثل 0550123456 (أو اتركه فارغاً)");return}
       if(!EMAIL_RE.test(em)){toast("أدخل بريداً إلكترونياً صحيحاً");return}
       if(a.length<8){toast("كلمة السر 8 أحرف على الأقل");return}
       if(a!==b){toast("كلمتا السر غير متطابقتين");return}
-      var w=$("rw").value;$("rm").textContent="";
+      var w=isC?"":$("rw").value;$("rm").textContent="";
       otpDlg({e:em},function(code){
-        api("/register",{email:em,code:code,password:a,name:n,wil:w,com:c,phone:p}).then(function(){return sb.auth.signInWithPassword({email:em,password:a})}).then(function(r){
+        api("/register",{role:rt,email:em,code:code,password:a,name:n,wil:w,com:c,phone:p}).then(function(){return sb.auth.signInWithPassword({email:em,password:a})}).then(function(r){
           if(r.error)throw r.error;return afterLogin()
         }).then(function(){toast("تم تأكيد بريدك وإنشاء الحساب")}).catch(function(e){
           var msg=isNet(e)?NETMSG:e&&e.message==="exists"?"هذا البريد مسجَّل من قبل":(e&&e.message==="code"?"انتهت صلاحية الرمز، أعد المحاولة":"تعذّر إنشاء الحساب"+(e&&(e.detail||e.message)?" ("+(e.detail||e.message)+")":""));
@@ -481,7 +511,7 @@ function renderM(a){
   if(!s){
     a.innerHTML='<div class="card"><h2>تعذّر تحميل ملفك الشخصي</h2><p class="mut" style="word-break:break-word;-webkit-user-select:text;user-select:text">'+esc(loadErr||("لم يظهر محلك في قاعدة البيانات. المعرّف: "+me+"، عدد المحلات المحمّلة: "+S.shops.length))+'</p><button class="btn" id="rt">إعادة المحاولة</button> <button class="btn alt" id="lo">خروج</button></div>';
     $("rt").onclick=function(){loadCatalog().then(loadOrders).then(render)};
-    $("lo").onclick=function(){sb.auth.signOut().then(function(){me=null;S.orders=[];render()})};
+    $("lo").onclick=function(){sb.auth.signOut().then(function(){me=null;cust=null;S.orders=[];render()})};
     return;
   }
   var inS=mine.filter(function(o){return o.qty>0}).length;
@@ -498,7 +528,7 @@ function renderM(a){
   ords.forEach(function(o){var p=S.prods.filter(function(x){return x.id===o.p})[0];h+='<div class="offer"><div><b>'+esc(p.name)+' × '+o.qty+'</b><div class="mut">'+esc(o.name)+' · '+esc(o.phone)+'</div></div><a class="btn" style="text-decoration:none" href="tel:'+esc(o.phone)+'">اتصل بالزبون</a></div>'});
   h+='</div><div class="card"><h2>الحساب</h2><p class="mut">حذف الحساب يمسح محلك ومنتجاتك وطلباتك نهائياً، ولا يمكن التراجع عنه.</p><button class="btn dng" id="da">حذف الحساب</button></div>';
   $("app").innerHTML=h;
-  $("lo").onclick=function(){sb.auth.signOut().then(function(){me=null;pend=[];S.orders=[];render()})};
+  $("lo").onclick=function(){sb.auth.signOut().then(function(){me=null;cust=null;pend=[];S.orders=[];render()})};
   $("rn").onclick=function(){renameDlg(s)};
   $("da").onclick=function(){deleteDlg()};
   $("im").onchange=function(){var fs=Array.prototype.slice.call(this.files).slice(0,7-pend.length),n=fs.length,done=0;this.value="";if(!n){toast("الحد الأقصى 7 صور");return}fs.forEach(function(f){readImg(f,function(u){done++;if(u)pend.push(u);else toast("تعذّرت قراءة إحدى الصور");if(done===n)showPrev()})})};
@@ -537,7 +567,7 @@ function renderM(a){
 function init(){
   $("app").innerHTML='<p class="empty">جارٍ التحميل…</p>';
   if(!sb){toast("قاعدة البيانات غير مربوطة بعد: ضع المفتاح العام في SB_KEY");render();return}
-  sb.auth.onAuthStateChange(function(ev){if(ev==="SIGNED_OUT"){me=null;S.orders=[];if(view==="M")render()}});
+  sb.auth.onAuthStateChange(function(ev){if(ev==="SIGNED_OUT"){me=null;cust=null;S.orders=[];if(view==="M")render()}});
   sb.auth.getSession().then(function(r){return r.data.session?linkMe():null}).then(loadCatalog).then(loadOrders).then(function(){render()})
 }
 init();
